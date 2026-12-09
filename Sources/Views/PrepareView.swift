@@ -33,8 +33,15 @@ struct PrepareView: View {
                 SectionDivider()
 
                 VStack(spacing: 8) {
-                    HStack {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Opponent:").foregroundColor(.white)
+                        // The longest mode names ("Ausgewählter Spieler",
+                        // "Computer - Leicht/Mittel/Schwer") don't fit next to
+                        // the label on one line on narrower phones — stacked
+                        // instead of sharing a row with the label, the picker
+                        // gets the full row width to wrap into, instead of
+                        // squeezing a 2-line wrap into whatever was left over
+                        // next to "Opponent:" and overlapping the row below.
                         Picker("", selection: $viewModel.gameMode) {
                             ForEach(viewModel.availableModes) { mode in
                                 Text(mode.displayName).tag(mode)
@@ -42,7 +49,9 @@ struct PrepareView: View {
                         }
                         .disabled(!viewModel.isModePickerEnabled)
                         .tint(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .padding(.horizontal, 12)
 
                     if viewModel.gameMode == .playerSelected {
                         HStack {

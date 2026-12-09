@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		73AC234C4B8548E988853D84 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA4028AF95047ECBCFAD2C3 /* AccountView.swift */; };
+		F5F83444901144E4BCCDD847 /* AccountViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9A73C0FAA33478E88A11439 /* AccountViewModel.swift */; };
+		E212B02F78384737AA9D9131 /* SpecialType.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B09068556BD43C6B03356B7 /* SpecialType.swift */; };
 		00BDF8CC4B3F60070D92AEA2 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF15ACF012D925C1DB2C7206 /* Components.swift */; };
 		015CEA14B48749A15EAA5CEA /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CC689C693244EA1B6CBA37E /* AppState.swift */; };
 		0F608F4D1AD00BF03F143E49 /* RankingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B326A90DA3C14C868EAF9DDD /* RankingView.swift */; };
@@ -93,6 +96,9 @@
 		F077ABED23028A361516B590 /* FirebaseConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseConfig.swift; sourceTree = "<group>"; };
 		FE134CAF67DADA0394E44B8A /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		FF15ACF012D925C1DB2C7206 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		FFA4028AF95047ECBCFAD2C3 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		F9A73C0FAA33478E88A11439 /* AccountViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountViewModel.swift; sourceTree = "<group>"; };
+		4B09068556BD43C6B03356B7 /* SpecialType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpecialType.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -133,6 +139,7 @@
 				6CBBB4554C7179D35B1A66A4 /* GameStatus.swift */,
 				75C9DF8ADAA48D3ABE6ED93E /* Player.swift */,
 				1DCC23D07D2FC4D35769B916 /* Ship.swift */,
+				4B09068556BD43C6B03356B7 /* SpecialType.swift */,
 				DF2F8B739C214F4F295621B1 /* Turn.swift */,
 			);
 			path = Domain;
@@ -160,6 +167,7 @@
 		71F75D709A2E88135306369B /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				F9A73C0FAA33478E88A11439 /* AccountViewModel.swift */,
 				9CC689C693244EA1B6CBA37E /* AppState.swift */,
 				A38348CA45EB74AE0CC98207 /* GameViewModel.swift */,
 				2AE3F0A982008B05249906FB /* PlayerPickerViewModel.swift */,
@@ -225,6 +233,7 @@
 		F066824C38AD640E0DB54B9B /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				FFA4028AF95047ECBCFAD2C3 /* AccountView.swift */,
 				FF15ACF012D925C1DB2C7206 /* Components.swift */,
 				64B86DEAD4F5885C96BC71D6 /* GameRoute.swift */,
 				461406C5810E7B220CBB296F /* GamesListView.swift */,
@@ -320,6 +329,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				73AC234C4B8548E988853D84 /* AccountView.swift in Sources */,
+				F5F83444901144E4BCCDD847 /* AccountViewModel.swift in Sources */,
 				E8C98230661CD48A0BABAD2D /* APIError.swift in Sources */,
 				13C5ECFEBF22FB6A706AB74E /* AppDelegate.swift in Sources */,
 				015CEA14B48749A15EAA5CEA /* AppState.swift in Sources */,
@@ -355,6 +366,7 @@
 				AF0AD7FBE271E4D96C501B07 /* RegisterViewModel.swift in Sources */,
 				7FFE054801E75F748F09467D /* RootView.swift in Sources */,
 				6B969573C094DC1CC5AF3907 /* Ship.swift in Sources */,
+				E212B02F78384737AA9D9131 /* SpecialType.swift in Sources */,
 				1B9855E5F6A40986D4046922 /* Theme.swift in Sources */,
 				744B28FD6616BF502C6F8A5C /* Turn.swift in Sources */,
 			);
@@ -525,6 +537,7 @@
 				CODE_SIGN_ENTITLEMENTS = Sources/App/Battleship.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = GS4MS8TU57;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Sources/App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;

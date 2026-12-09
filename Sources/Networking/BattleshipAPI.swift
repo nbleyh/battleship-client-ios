@@ -63,6 +63,49 @@ actor BattleshipAPI {
         return response.coins
     }
 
+    /// App Store Guideline 5.1.1(v): account creation requires an in-app way
+    /// to delete that account again.
+    func deletePlayer(named name: String) async throws {
+        let _: DeletedResponse = try await perform("player/\(encodedPathComponent(name))", method: "DELETE")
+    }
+
+    /// All three specials, defaulting to 0 for any the player's never bought.
+    func getArsenal(for playerName: String) async throws -> [String: Int] {
+        try await perform("player/\(encodedPathComponent(playerName))/arsenal", method: "GET")
+    }
+
+    /// `.buy`/`.sell` (Account tab) move coins and the arsenal count together;
+    /// `.consume` (firing a power-up in a game) only decrements the count —
+    /// the server is authoritative on both the price and which action is
+    /// valid when (e.g. rejecting a buy without enough coins).
+    func adjustArsenal(for playerName: String, special: SpecialType, action: ArsenalAction) async throws -> (coins: Int, count: Int) {
+        struct Body: Encodable { let action: String }
+        let response: ArsenalActionResponse = try await perform(
+            "player/\(encodedPathComponent(playerName))/arsenal/\(special.rawValue)",
+            method: "PUT",
+            body: Body(action: action.rawValue)
+        )
+        return (response.coins, response.count)
+    }
+
+    func getBonusCode(for playerName: String) async throws -> String {
+        let response: BonusCodeResponse = try await perform("player/\(encodedPathComponent(playerName))/bonus", method: "GET")
+        return response.bonus_code
+    }
+
+    /// Returns the redeemer's new coin balance on success. On failure, inspect
+    /// the thrown `APIError`'s `isSelfBonusRedeem`/`isBonusAlreadyRedeemed`/
+    /// `isNotFound` to tell apart why (see `AccountViewModel.redeemBonusCode`).
+    func redeemBonusCode(for playerName: String, code: String) async throws -> Int {
+        struct Body: Encodable { let code: String }
+        let response: CoinsResponse = try await perform(
+            "player/\(encodedPathComponent(playerName))/bonus",
+            method: "POST",
+            body: Body(code: code)
+        )
+        return response.coins
+    }
+
     func getGames(for playerName: String) async throws -> [Game] {
         try await perform("game/list/\(encodedPathComponent(playerName))", method: "GET")
     }
@@ -134,4 +177,20 @@ actor BattleshipAPI {
 /// Wire shape of GET/PUT .../coins: {"coins": N}.
 private struct CoinsResponse: Decodable {
     let coins: Int
+}
+
+/// Wire shape of DELETE .../player/{name}: {"deleted": true}.
+private struct DeletedResponse: Decodable {
+    let deleted: Bool
+}
+
+/// Wire shape of PUT .../arsenal/{special}: {"coins": N, "count": N}.
+private struct ArsenalActionResponse: Decodable {
+    let coins: Int
+    let count: Int
+}
+
+/// Wire shape of GET .../bonus: {"bonus_code": "AB12"}.
+private struct BonusCodeResponse: Decodable {
+    let bonus_code: String
 }

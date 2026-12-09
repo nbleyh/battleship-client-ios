@@ -61,15 +61,23 @@ struct GameView: View {
                 // than an HStack so the button stays centered exactly as
                 // before (BattleshipButtonStyle doesn't fill width) while the
                 // icon independently pins to the leading edge of that row.
-                if viewModel.showOverviewButton || viewModel.showDoubleShotIcon {
+                if viewModel.showOverviewButton || viewModel.showDoubleShotIcon || viewModel.showTorpedoIcon || viewModel.showMegabombIcon {
                     ZStack {
                         if viewModel.showOverviewButton {
                             Button("Overview") { goToOverview() }
                                 .buttonStyle(BattleshipButtonStyle())
                         }
-                        if viewModel.showDoubleShotIcon {
+                        if viewModel.showDoubleShotIcon || viewModel.showTorpedoIcon || viewModel.showMegabombIcon {
                             HStack {
-                                doubleShotIcon
+                                if viewModel.showDoubleShotIcon {
+                                    doubleShotIcon
+                                }
+                                if viewModel.showTorpedoIcon {
+                                    torpedoIcon
+                                }
+                                if viewModel.showMegabombIcon {
+                                    megabombIcon
+                                }
                                 Spacer()
                             }
                         }
@@ -83,8 +91,7 @@ struct GameView: View {
     /// Tapping toggles `isDoubleShotSelected` (bold border while selected),
     /// mirroring Android's `toggleDoubleShot()`/`setDoubleShotBorder()`.
     private var doubleShotIcon: some View {
-        Image("DoubleShotIcon")
-            .resizable()
+        DoubleShotIcon()
             .frame(width: 40, height: 40)
             .grayscale(viewModel.doubleShotIconEnabled ? 0 : 1)
             .opacity(viewModel.doubleShotIconEnabled ? 1 : 0.5)
@@ -97,6 +104,45 @@ struct GameView: View {
             .contentShape(Rectangle())
             .onTapGesture {
                 viewModel.toggleDoubleShot()
+            }
+    }
+
+    /// Tapping toggles `isTorpedoSelected` (bold border while selected),
+    /// same as `doubleShotIcon` above. `TorpedoIcon` is a drawn SwiftUI view
+    /// rather than an image asset (see its definition in Components.swift).
+    private var torpedoIcon: some View {
+        TorpedoIcon()
+            .frame(width: 40, height: 40)
+            .grayscale(viewModel.torpedoIconEnabled ? 0 : 1)
+            .opacity(viewModel.torpedoIconEnabled ? 1 : 0.5)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(Color.red, lineWidth: 3)
+                    .opacity(viewModel.isTorpedoSelected ? 1 : 0)
+            )
+            .padding(.horizontal, 12)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                viewModel.toggleTorpedo()
+            }
+    }
+
+    /// Tapping toggles `isMegabombSelected` (bold border while selected),
+    /// same as `doubleShotIcon`/`torpedoIcon` above.
+    private var megabombIcon: some View {
+        MegabombIcon()
+            .frame(width: 40, height: 40)
+            .grayscale(viewModel.megabombIconEnabled ? 0 : 1)
+            .opacity(viewModel.megabombIconEnabled ? 1 : 0.5)
+            .overlay(
+                RoundedRectangle(cornerRadius: 4)
+                    .stroke(Color.red, lineWidth: 3)
+                    .opacity(viewModel.isMegabombSelected ? 1 : 0)
+            )
+            .padding(.horizontal, 12)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                viewModel.toggleMegabomb()
             }
     }
 

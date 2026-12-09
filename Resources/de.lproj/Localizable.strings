@@ -6,6 +6,7 @@
 "coins_header" = "%@: %d Coins";
 "Ranking" = "Rangliste";
 "Help" = "Hilfe";
+"Account" = "Konto";
 "Select Player" = "Spieler auswählen";
 "Your Name:" = "Dein Name:";
 "Register" = "Registrieren";
@@ -15,7 +16,11 @@
 "help_section_1_title" = "1. Spielprinzip";
 "help_section_2_title" = "2. Coins";
 "help_coins_text" = "Für jedes gewonnene Spiel gegen einen anderen Spieler erhältst du einen Coin (Spiele gegen einen Computer zählen nicht). Setze deine Coins in jedem Spiel gegen einen anderen Spieler ein, um Zusatzfunktionen freizuschalten:";
-"help_double_shot_label" = "Erlaubt 2 Züge in Folge. 2 Coins.";
+"help_double_shot_label" = "Erlaubt 2 Züge in Folge.";
+"help_torpedo_label" = "Deckt die Reihe rechts vom angetippten Feld auf, bis ein Schiff getroffen wird (oder die komplette Reihe, falls keins gefunden wird).";
+"help_megabomb_label" = "Deckt das angetippte Feld und die bis zu 8 umliegenden Felder kreisförmig auf.";
+"help_section_3_title" = "3. Bonus Code";
+"help_bonus_code_text" = "Jeder Spieler hat einen eigenen Bonus Code, der auf der Konto-Seite angezeigt wird. Gib deinen Code an einen anderen Spieler weiter: Trägt dieser ihn auf seiner eigenen Konto-Seite unter „Bonus Code einlösen“ ein, erhaltet ihr beide 20 Coins. Den Code eines Spielers kann jeder andere Spieler nur einmal einlösen, und der eigene Bonus Code kann nicht bei sich selbst eingelöst werden.";
 "app_error" = "Es ist ein Anwendungsfehler aufgetreten.";
 "name_length_error" = "Der Name muss zwischen 1 und 20 Zeichen lang sein.";
 "player_already_exists" = "Spieler '%@' existiert bereits.";
@@ -31,6 +36,13 @@
 "ranking_header_played" = "Gespielt";
 "ranking_header_won" = "Gewonnen";
 
+"account_header_special" = "Special";
+"account_header_price" = "Preis";
+"account_header_arsenal" = "Arsenal";
+"price_double_shot" = "1 Coin";
+"price_torpedo" = "4 Coins";
+"price_megabomb" = "8 Coins";
+
 "suffix_won" = " - Du hast das Spiel gewonnen!";
 "suffix_lost" = " - Du hast das Spiel verloren!";
 "suffix_your_turn" = " - Du bist dran!";
@@ -45,3 +57,19 @@
 "mode_selected_player" = "Ausgewählter Spieler";
 "connection_error" = "Server nicht erreichbar. Verbindung prüfen und erneut versuchen.";
 "Retry" = "Erneut versuchen";
+
+"bonus_code_mine_label" = "Mein Bonus Code:";
+"bonus_code_redeem_label" = "Bonus Code einlösen:";
+"bonus_code_submit_button" = "Abschicken";
+"bonus_code_invalid_length_error" = "Der Bonus Code muss 4 Zeichen lang sein.";
+"bonus_code_self_error" = "Der eigene Bonus Code kann nicht eingelöst werden.";
+"bonus_code_already_redeemed_error" = "Der Bonus Code wurde schon eingelöst.";
+"bonus_code_not_found_error" = "Bonus Code nicht gefunden.";
+"bonus_code_redeemed_success" = "Bonus Code erfolgreich eingelöst.";
+
+"delete_account_button" = "Konto löschen";
+"delete_account_confirm_title" = "Konto wirklich löschen?";
+"delete_account_confirm_message" = "Dadurch werden dein Spielername, deine Coins und deine Push-Benachrichtigungs-Einstellungen dauerhaft vom Server gelöscht. Das kann nicht rückgängig gemacht werden.";
+"delete_account_confirm_button" = "Konto löschen";
+"cancel" = "Abbrechen";
+"ok" = "OK";

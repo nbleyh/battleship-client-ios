@@ -25,27 +25,60 @@ final class GameViewModel: ObservableObject {
     /// nil until the initial fetch resolves — the icon stays hidden rather
     /// than momentarily showing greyed-out-for-0 before the real balance loads.
     @Published private(set) var coins: Int?
+    /// How many units of each power-up `me` currently owns — bought ahead of
+    /// time via the Account tab's store. Gates whether a power-up can be
+    /// selected at all (see `canDoubleShot`/`canTorpedo`/`canMegabomb`), in
+    /// place of a coin-balance check.
+    @Published private(set) var arsenal: [SpecialType: Int] = [:]
     /// Toggled by tapping the (enabled) double-shot icon — see `toggleDoubleShot()`.
     /// While selected: the icon gets a bold red border, and `tapTargetCell` lets the
     /// first of those 2 shots fall through without ending the turn. The running
-    /// turn timer is left untouched. The 2 coins are actually spent only once the
-    /// turn that used it ends (see `spendDoubleShotIfSelected()`) — not here, so
-    /// toggling it back off before firing costs nothing.
+    /// turn timer is left untouched. The arsenal unit is actually spent only once
+    /// the turn that used it ends (see `spendSelectedPowerupIfAny()`) — not here,
+    /// so toggling it back off before firing costs nothing.
     @Published var isDoubleShotSelected = false
+    /// Toggled by tapping the torpedo icon — see `toggleTorpedo()`. Mutually
+    /// exclusive with double-shot (selecting one clears the other): tapping a
+    /// target cell while this is set fires `fireTorpedo` instead of a normal
+    /// single shot, and always ends the turn immediately afterwards (unlike
+    /// double-shot, there's no second tap to wait for).
+    @Published var isTorpedoSelected = false
+    /// Toggled by tapping the megabomb icon — see `toggleMegabomb()`. Mutually
+    /// exclusive with double-shot and torpedo: tapping a target cell while
+    /// this is set fires `fireMegabomb` instead, revealing the tapped cell
+    /// plus its up to 8 surrounding cells, and always ends the turn
+    /// immediately afterwards.
+    @Published var isMegabombSelected = false
     private var shotsFiredThisTurn = 0
+    /// True from the moment a fired shot's turn-ending PUT is dispatched
+    /// until its response (or failure) is applied. A poll tick or push that
+    /// lands inside that window would otherwise fetch/deliver the
+    /// still-stale pre-PUT game (my turn, none of the just-fired turns) and
+    /// `refresh(with:)` would unconditionally stomp the correct optimistic
+    /// local state with it — reverting the turn and erasing the fired
+    /// cells. Most likely to actually bite with megabomb, whose bigger
+    /// payload and concurrent arsenal-consume call widen the race window.
+    private var isAwaitingTurnResult = false
 
-    /// Double-shot only makes sense against a real opponent — a computer
-    /// game never round-trips through the server to spend it against.
+    /// Double-shot/torpedo/megabomb only make sense against a real opponent —
+    /// a computer game never round-trips through the server to spend arsenal
+    /// against.
     var isRemoteGame: Bool { if case .remote = driver { true } else { false } }
     /// Bottom-left icon: visible for the whole time it's actually my turn,
     /// in a remote game.
     var showDoubleShotIcon: Bool { isRemoteGame && isTargetGridEnabled }
-    var canDoubleShot: Bool { (coins ?? 0) >= 2 }
+    var showTorpedoIcon: Bool { isRemoteGame && isTargetGridEnabled }
+    var showMegabombIcon: Bool { isRemoteGame && isTargetGridEnabled }
+    var canDoubleShot: Bool { (arsenal[.doubleShot] ?? 0) > 0 }
+    var canTorpedo: Bool { (arsenal[.torpedo] ?? 0) > 0 }
+    var canMegabomb: Bool { (arsenal[.megabomb] ?? 0) > 0 }
     /// Drives the icon's greyed-out look — distinct from `canDoubleShot`
     /// (which only gates turning it *on*): once a shot's been fired this
     /// turn, `toggleDoubleShot()` no-ops either way, so the icon should look
     /// disabled even while still selected (bordered) for the second shot.
     var doubleShotIconEnabled: Bool { canDoubleShot && shotsFiredThisTurn == 0 }
+    var torpedoIconEnabled: Bool { canTorpedo && shotsFiredThisTurn == 0 }
+    var megabombIconEnabled: Bool { canMegabomb && shotsFiredThisTurn == 0 }
 
     let opponent: Player?
 
@@ -100,15 +133,28 @@ final class GameViewModel: ObservableObject {
         // Header shown for every game, not just remote ones — matches
         // MainTabView's "name: N Coins" bar (TabedActivity on Android).
         loadCoins()
+        loadArsenal()
     }
 
     /// Refreshed whenever the turn flips back to me (see `refresh(with:)`)
     /// too, not just once at `start()` — the balance can change between
-    /// turns once something actually spends it.
+    /// turns (e.g. a purchase made from the Account tab between games).
     private func loadCoins() {
         Task { [weak self] in
             guard let self else { return }
             self.coins = try? await self.api.getCoins(for: self.me.name)
+        }
+    }
+
+    /// Same idea as `loadCoins()`, for the arsenal counts that gate the
+    /// power-up icons.
+    private func loadArsenal() {
+        Task { [weak self] in
+            guard let self else { return }
+            guard let fetched = try? await self.api.getArsenal(for: self.me.name) else { return }
+            self.arsenal = Dictionary(uniqueKeysWithValues: fetched.compactMap { key, value in
+                SpecialType(rawValue: key).map { ($0, value) }
+            })
         }
     }
 
@@ -158,6 +204,16 @@ final class GameViewModel: ObservableObject {
         guard isTargetGridEnabled else { return }
         guard !game.turns(for: me).contains(where: { $0.x == x && $0.y == y }) else { return }
 
+        if isTorpedoSelected {
+            fireTorpedo(row: x, startColumn: y)
+            return
+        }
+
+        if isMegabombSelected {
+            fireMegabomb(centerX: x, centerY: y)
+            return
+        }
+
         let turn = Turn(x: x, y: y)
         let value = game.fire(turn, by: me)
         if value == 9 {
@@ -175,6 +231,78 @@ final class GameViewModel: ObservableObject {
         // the second one instead of ending the turn.
     }
 
+    /// Torpedo: sweeps rightward along `row`, starting at (and including)
+    /// `startColumn`, revealing each field until one is a ship hit (that
+    /// field is revealed too, then the sweep stops there) or the row's right
+    /// edge is reached. If nothing was hit going right, the rest of the row
+    /// (the fields to the left of `startColumn`) is revealed too, so a
+    /// torpedo that finds nothing always ends up revealing the complete row.
+    /// Always ends the turn immediately — unlike double-shot, there's no
+    /// second tap to wait for.
+    private func fireTorpedo(row: Int, startColumn: Int) {
+        var hitShip = false
+        for column in startColumn..<Constants.numFields {
+            if fireOrPeekCell(x: row, y: column) == 9 {
+                hitShip = true
+                break
+            }
+        }
+        if !hitShip {
+            for column in 0..<startColumn {
+                fireOrPeekCell(x: row, y: column)
+            }
+        }
+        if hitShip {
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        }
+
+        if game.hits(for: me) == Constants.numShips {
+            game.setWinner(me)
+            finishGame(winner: me)
+        } else {
+            endMyTurn()
+        }
+    }
+
+    /// Megabomb: reveals the tapped cell plus its up to 8 surrounding cells
+    /// (a 3x3 block centered on the tap, clipped at the board's edges/corners —
+    /// hence "up to 8", not always exactly 8). Always ends the turn immediately,
+    /// same as torpedo.
+    private func fireMegabomb(centerX: Int, centerY: Int) {
+        var hitShip = false
+        for x in (centerX - 1)...(centerX + 1) {
+            for y in (centerY - 1)...(centerY + 1) {
+                guard x >= 0, x < Constants.numFields, y >= 0, y < Constants.numFields else { continue }
+                if fireOrPeekCell(x: x, y: y) == 9 {
+                    hitShip = true
+                }
+            }
+        }
+        if hitShip {
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        }
+
+        if game.hits(for: me) == Constants.numShips {
+            game.setWinner(me)
+            finishGame(winner: me)
+        } else {
+            endMyTurn()
+        }
+    }
+
+    /// Fires a fresh shot at (x, y), unless it's already been fired at this
+    /// game (by an earlier normal shot, or an earlier cell of this same
+    /// torpedo sweep/megabomb blast) — in which case it's just read back
+    /// without recording a duplicate `Turn` (which would otherwise double-count
+    /// in `Game.hits(for:)`). Either way, returns the field's value (9 = ship).
+    @discardableResult
+    private func fireOrPeekCell(x: Int, y: Int) -> Int {
+        if game.turns(for: me).contains(where: { $0.x == x && $0.y == y }) {
+            return game.isHit(Turn(x: x, y: y), by: me)
+        }
+        return game.fire(Turn(x: x, y: y), by: me)
+    }
+
     /// Whether firing at the cell just hit/missed should end the turn.
     /// Always true for one shot per turn — false after the first of 2 when
     /// double-shot is selected, so the turn continues for a second tap.
@@ -187,24 +315,69 @@ final class GameViewModel: ObservableObject {
     /// `canDoubleShot` and that no shot has been fired yet this turn; turning
     /// it back OFF is always allowed under the same "no shot fired yet" guard.
     /// The running turn timer is left untouched — toggling the icon doesn't
-    /// reset or extend it.
+    /// reset or extend it. Selecting double-shot deselects torpedo — only one
+    /// power-up can be active for a given turn.
     func toggleDoubleShot() {
         guard isTargetGridEnabled, shotsFiredThisTurn == 0 else { return }
         guard isDoubleShotSelected || canDoubleShot else { return }
         isDoubleShotSelected.toggle()
+        if isDoubleShotSelected {
+            isTorpedoSelected = false
+            isMegabombSelected = false
+        }
     }
 
-    /// Spends the 2 coins if this turn used double-shot, then resets the
-    /// selection for the next turn. Mirrors Android's
+    /// Same idea as `toggleDoubleShot()`, for the torpedo icon.
+    func toggleTorpedo() {
+        guard isTargetGridEnabled, shotsFiredThisTurn == 0 else { return }
+        guard isTorpedoSelected || canTorpedo else { return }
+        isTorpedoSelected.toggle()
+        if isTorpedoSelected {
+            isDoubleShotSelected = false
+            isMegabombSelected = false
+        }
+    }
+
+    /// Same idea as `toggleDoubleShot()`, for the megabomb icon.
+    func toggleMegabomb() {
+        guard isTargetGridEnabled, shotsFiredThisTurn == 0 else { return }
+        guard isMegabombSelected || canMegabomb else { return }
+        isMegabombSelected.toggle()
+        if isMegabombSelected {
+            isDoubleShotSelected = false
+            isTorpedoSelected = false
+        }
+    }
+
+    /// Consumes one arsenal unit of whichever power-up this turn used
+    /// (mutually exclusive, so at most one of these ever actually fires —
+    /// already paid for in coins when it was bought via the Account tab),
+    /// then resets all selections for the next turn. Mirrors Android's
     /// `spendDoubleShotIfSelected()`, called from the same two places.
-    private func spendDoubleShotIfSelected() {
+    private func spendSelectedPowerupIfAny() {
+        let used: SpecialType?
         if isDoubleShotSelected {
+            used = .doubleShot
+        } else if isTorpedoSelected {
+            used = .torpedo
+        } else if isMegabombSelected {
+            used = .megabomb
+        } else {
+            used = nil
+        }
+
+        if let used {
+            // Optimistic local decrement so the icon's greyed-out state is
+            // correct immediately, without waiting on the round-trip below.
+            arsenal[used] = max(0, (arsenal[used] ?? 0) - 1)
             Task { [weak self] in
                 guard let self else { return }
-                _ = try? await self.api.updateCoins(for: self.me.name, delta: -2)
+                _ = try? await self.api.adjustArsenal(for: self.me.name, special: used, action: .consume)
             }
         }
         isDoubleShotSelected = false
+        isTorpedoSelected = false
+        isMegabombSelected = false
         shotsFiredThisTurn = 0
     }
 
@@ -212,7 +385,7 @@ final class GameViewModel: ObservableObject {
     /// the turn timer ran out (Android auto-ends the turn either way).
     private func endMyTurn() {
         cancelTurnTimer()
-        spendDoubleShotIfSelected()
+        spendSelectedPowerupIfAny()
         showOverviewButton = true
         isTargetGridEnabled = false
         actionText = String(format: NSLocalizedString("opponent_turn_in_progress", comment: ""), opponentName)
@@ -232,6 +405,7 @@ final class GameViewModel: ObservableObject {
             // for the PUT below to round-trip (or silently failing it) is
             // what left the list stuck showing "Your turn!" after firing.
             onGamePersisted(game)
+            isAwaitingTurnResult = true
             Task {
                 if let updated = try? await api.processTurn(game) {
                     var g = updated
@@ -239,6 +413,7 @@ final class GameViewModel: ObservableObject {
                     game = g
                     onGamePersisted(game)
                 }
+                isAwaitingTurnResult = false
             }
         }
     }
@@ -266,7 +441,7 @@ final class GameViewModel: ObservableObject {
         showOverviewButton = true
         isTargetGridEnabled = false
         cancelTurnTimer()
-        spendDoubleShotIfSelected()
+        spendSelectedPowerupIfAny()
         if winner.name == me.name {
             actionText = String(localized: "congratulations_won")
             me.played += 1
@@ -280,10 +455,12 @@ final class GameViewModel: ObservableObject {
             // Same as endMyTurn: update the Games list immediately rather than
             // only after the PUT below completes (or fails silently).
             onGamePersisted(game)
+            isAwaitingTurnResult = true
             Task {
                 if let updated = try? await api.processTurn(game) {
                     onGamePersisted(updated)
                 }
+                isAwaitingTurnResult = false
             }
         }
     }
@@ -354,6 +531,11 @@ final class GameViewModel: ObservableObject {
 
     private func refresh(with updated: Game) {
         guard !game.isFinished else { return }
+        // A poll/push landing while our own just-fired turn is still in
+        // flight would otherwise deliver the pre-PUT game and stomp the
+        // correct optimistic local state with stale data — see
+        // `isAwaitingTurnResult`.
+        guard !isAwaitingTurnResult else { return }
         // Now that this can be driven by polling and not just a "your turn"
         // push, an update may report no actual change (still the opponent's
         // turn) — only react to a turn change, or repeated polls would keep
@@ -385,6 +567,7 @@ final class GameViewModel: ObservableObject {
             showOverviewButton = true
             beginTurnTimer()
             loadCoins()
+            loadArsenal()
         }
     }
 }

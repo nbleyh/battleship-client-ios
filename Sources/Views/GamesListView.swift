@@ -10,12 +10,7 @@ struct GamesListView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                if let me = appState.player, let coins = appState.coins {
-                    CoinsHeader(name: me.name, coins: coins)
-                        .padding(.bottom, 10)
-                } else {
-                    SectionDivider()
-                }
+                ScreenHeader(title: "Games", name: appState.player?.name, coins: appState.coins)
 
                 List {
                     ForEach(appState.games) { game in
@@ -38,7 +33,6 @@ struct GamesListView: View {
                     .padding(.vertical, 10)
             }
             .screenBackground()
-            .navigationTitle("Games")
             .navigationDestination(for: GameRoute.self) { route in
                 destination(for: route)
             }
@@ -135,6 +129,8 @@ private struct GameRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .foregroundColor(titleColor)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                 Text(lastUpdateText)
                     .font(.caption)
                     .foregroundColor(Theme.dimmedText)

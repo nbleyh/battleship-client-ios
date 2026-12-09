@@ -6,12 +6,7 @@ struct HelpView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let me = appState.player, let coins = appState.coins {
-                CoinsHeader(name: me.name, coins: coins)
-                    .padding(.bottom, 10)
-            } else {
-                SectionDivider()
-            }
+            ScreenHeader(title: "Help", name: appState.player?.name, coins: appState.coins)
 
             helpScrollContent
         }
@@ -42,13 +37,38 @@ struct HelpView: View {
                 .padding(.horizontal, 12)
 
                 HStack(spacing: 12) {
-                    Image("DoubleShotIcon")
-                        .resizable()
+                    DoubleShotIcon()
                         .frame(width: 40, height: 40)
                     Text("help_double_shot_label")
                         .foregroundColor(.white)
                     Spacer()
                 }
+                .padding(.horizontal, 12)
+
+                HStack(spacing: 12) {
+                    TorpedoIcon()
+                        .frame(width: 40, height: 40)
+                    Text("help_torpedo_label")
+                        .foregroundColor(.white)
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+
+                HStack(spacing: 12) {
+                    MegabombIcon()
+                        .frame(width: 40, height: 40)
+                    Text("help_megabomb_label")
+                        .foregroundColor(.white)
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+
+                SectionDivider()
+
+                sectionHeader("help_section_3_title")
+
+                Text("help_bonus_code_text")
+                .foregroundColor(.white)
                 .padding(.horizontal, 12)
             }
             .padding(.vertical, 12)

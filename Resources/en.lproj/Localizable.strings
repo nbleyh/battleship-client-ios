@@ -9,6 +9,7 @@
 "coins_header" = "%@: %d Coins";
 "Ranking" = "Ranking";
 "Help" = "Help";
+"Account" = "Account";
 "Select Player" = "Select Player";
 "Your Name:" = "Your Name:";
 "Register" = "Register";
@@ -21,7 +22,11 @@
 "help_section_1_title" = "1. How to play";
 "help_section_2_title" = "2. Coins";
 "help_coins_text" = "You earn one coin for every game you win against another player (games against a computer don't count). Spend your coins in any game against another player to unlock extra features:";
-"help_double_shot_label" = "Allows 2 shots in a row. 2 coins.";
+"help_double_shot_label" = "Allows 2 shots in a row.";
+"help_torpedo_label" = "Fires along the row to the right of the tapped field until a ship is hit (or reveals the whole row, if none is found).";
+"help_megabomb_label" = "Reveals the tapped field and the up to 8 fields around it.";
+"help_section_3_title" = "3. Bonus Code";
+"help_bonus_code_text" = "Every player has their own bonus code, shown on the Account page. Share your code with another player: if they enter it on their own Account page under \"Redeem Bonus Code\", you both receive 20 coins. Each player can redeem another player's code only once, and you can't redeem your own code.";
 "app_error" = "Application error occurred.";
 "name_length_error" = "The name has to be between 1 and 20 characters long.";
 "player_already_exists" = "Player '%@' does already exist.";
@@ -37,6 +42,13 @@
 "ranking_header_played" = "Played";
 "ranking_header_won" = "Won";
 
+"account_header_special" = "Special";
+"account_header_price" = "Price";
+"account_header_arsenal" = "Arsenal";
+"price_double_shot" = "1 coin";
+"price_torpedo" = "4 coins";
+"price_megabomb" = "8 coins";
+
 "suffix_won" = " - Your have won the game!";
 "suffix_lost" = " - Your have lost the game!";
 "suffix_your_turn" = " - Your turn!";
@@ -51,3 +63,19 @@
 "mode_selected_player" = "Selected Player";
 "connection_error" = "Could not reach the server. Check your connection and try again.";
 "Retry" = "Retry";
+
+"bonus_code_mine_label" = "My Bonus Code:";
+"bonus_code_redeem_label" = "Redeem Bonus Code:";
+"bonus_code_submit_button" = "Submit";
+"bonus_code_invalid_length_error" = "The bonus code must be 4 characters long.";
+"bonus_code_self_error" = "You cannot redeem your own bonus code.";
+"bonus_code_already_redeemed_error" = "This bonus code has already been redeemed.";
+"bonus_code_not_found_error" = "Bonus code not found.";
+"bonus_code_redeemed_success" = "Bonus code successfully redeemed.";
+
+"delete_account_button" = "Delete Account";
+"delete_account_confirm_title" = "Delete your account?";
+"delete_account_confirm_message" = "This permanently deletes your player name, coins and push notification settings from the server. This cannot be undone.";
+"delete_account_confirm_button" = "Delete Account";
+"cancel" = "Cancel";
+"ok" = "OK";

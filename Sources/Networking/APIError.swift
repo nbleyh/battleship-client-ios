@@ -23,4 +23,18 @@ enum APIError: Error {
         if case .http(let status) = self { return status == 404 }
         return false
     }
+
+    /// Server returns 422 specifically when a bonus code redeem targets the
+    /// redeemer's own code — see `PlayerController.redeemBonusCode`.
+    var isSelfBonusRedeem: Bool {
+        if case .http(let status) = self { return status == 422 }
+        return false
+    }
+
+    /// Server returns 409 specifically when this redeemer/owner pair already
+    /// redeemed this bonus code before — see `PlayerController.redeemBonusCode`.
+    var isBonusAlreadyRedeemed: Bool {
+        if case .http(let status) = self { return status == 409 }
+        return false
+    }
 }

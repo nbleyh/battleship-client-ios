@@ -24,7 +24,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // called any earlier (e.g. right after requestAuthorizationAndRegister's
         // registerForRemoteNotifications() call).
         Task { @MainActor in
-            PushManager.shared.didCompleteApnsRegistration(succeeded: true)
             PushManager.shared.syncCurrentToken()
         }
     }
@@ -35,14 +34,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         // e.g. a provisioning profile missing the Push Notifications
         // entitlement fails exactly here, with no other visible symptom.
         print("AppDelegate: APNs registration failed: \(error)")
-        // TEMPORARY diagnostic — see PushManager.postDiagnosticNotification.
-        let content = UNMutableNotificationContent()
-        content.title = "Push diagnostic"
-        content.body = "APNs registration failed: \(error.localizedDescription)"
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: "push-diagnostic-apns-\(UUID())", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
-        Task { @MainActor in PushManager.shared.didCompleteApnsRegistration(succeeded: false) }
     }
 
     func application(

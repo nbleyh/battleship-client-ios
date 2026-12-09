@@ -121,9 +121,34 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Deletes the signed-in player's account on the server, then signs out
+    /// locally (clears the saved name, stops live updates, resets to
+    /// `.needsRegistration`) regardless of whether the account existed there
+    /// to begin with.
+    func deleteAccount() async throws {
+        guard let player else { return }
+        try await api.deletePlayer(named: player.name)
+        liveUpdatesTask?.cancel()
+        liveUpdatesTask = nil
+        PlayerStore.clear()
+        PushManager.shared.currentPlayer = nil
+        self.player = nil
+        games = []
+        coins = nil
+        phase = .needsRegistration
+    }
+
     func refreshCoins() async {
         guard let player else { return }
         coins = try? await api.getCoins(for: player.name)
+    }
+
+    /// Applies an already-known, authoritative balance (e.g. the `coins`
+    /// a buy/sell response returned) immediately, without the round-trip
+    /// `refreshCoins()` needs — used where that delay was visible as the
+    /// Account tab's balance not updating right away after tapping +/-.
+    func setCoins(_ value: Int) {
+        coins = value
     }
 
     func refreshGames() async {

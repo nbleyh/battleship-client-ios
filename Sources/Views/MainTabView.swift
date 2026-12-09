@@ -20,15 +20,18 @@ struct MainTabView: View {
 
             NavigationStack {
                 RankingView()
-                    .navigationTitle("Ranking")
             }
             .tabItem { Label("Ranking", systemImage: "list.number") }
 
             NavigationStack {
                 HelpView()
-                    .navigationTitle("Help")
             }
             .tabItem { Label("Help", systemImage: "questionmark.circle") }
+
+            NavigationStack {
+                AccountView()
+            }
+            .tabItem { Label("Account", systemImage: "person.crop.circle") }
         }
         .tint(Theme.accent)
     }

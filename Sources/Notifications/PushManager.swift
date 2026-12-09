@@ -14,20 +14,6 @@ final class PushManager: NSObject {
     /// pushed to the server (mirrors Android's `NewTokenReceiver`).
     var currentPlayer: Player?
 
-    /// TEMPORARY, alongside postDiagnosticNotification — cancelled by
-    /// didCompleteApnsRegistration() as soon as AppDelegate's success/failure
-    /// callback fires. If neither ever fires, this is the only way to find
-    /// out: every other failure path here already posts its own diagnostic,
-    /// but a registration that just never calls back wouldn't hit any of them.
-    private var registrationWatchdog: Task<Void, Never>?
-
-    /// Same idea, one step later: covers Messaging.messaging().token(...)'s
-    /// completion handler never firing at all (as opposed to firing with an
-    /// error, which already posts its own diagnostic below) — distinct from
-    /// registrationWatchdog, since APNs registration can succeed while this
-    /// FCM-side call still hangs.
-    private var tokenFetchWatchdog: Task<Void, Never>?
-
     private override init() {
         super.init()
     }
@@ -39,23 +25,17 @@ final class PushManager: NSObject {
     }
 
     func requestAuthorizationAndRegister() {
-        guard FirebaseConfig.isConfigured else {
-            postDiagnosticNotification("GoogleService-Info.plist missing or still a placeholder — push setup skipped entirely before even requesting authorization.")
-            return
-        }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, error in
+        guard FirebaseConfig.isConfigured else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if let error {
                 print("PushManager: notification authorization request failed: \(error)")
-                Task { @MainActor in self?.postDiagnosticNotification("Authorization request failed: \(error.localizedDescription)") }
             }
             guard granted else {
                 print("PushManager: notification authorization denied — no token will be registered")
-                Task { @MainActor in self?.postDiagnosticNotification("Notification authorization is not granted (granted=false, no error) — no token will be registered.") }
                 return
             }
             Task { @MainActor in
                 UIApplication.shared.registerForRemoteNotifications()
-                self?.startRegistrationWatchdog()
                 // Deliberately NOT calling syncCurrentToken() here: the APNs
                 // device token this depends on hasn't round-tripped to Apple's
                 // servers yet (registerForRemoteNotifications() only *starts*
@@ -64,30 +44,6 @@ final class PushManager: NSObject {
                 // actual signal that Messaging.apnsToken is set and a real FCM
                 // token can be requested.
             }
-        }
-    }
-
-    private func startRegistrationWatchdog() {
-        registrationWatchdog?.cancel()
-        registrationWatchdog = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 15_000_000_000)
-            guard !Task.isCancelled else { return }
-            self?.postDiagnosticNotification("registerForRemoteNotifications() never called back within 15s — neither didRegisterForRemoteNotificationsWithDeviceToken nor didFailToRegisterForRemoteNotificationsWithError fired.")
-        }
-    }
-
-    /// Called from AppDelegate's didRegisterForRemoteNotificationsWithDeviceToken
-    /// and didFailToRegisterForRemoteNotificationsWithError — either one means
-    /// the watchdog above found its answer and doesn't need to fire. The
-    /// success case also gets its own diagnostic (the failure case already
-    /// posts one, from AppDelegate directly) so a silent hang at the *next*
-    /// step (syncCurrentToken's FCM token fetch) isn't mistaken for APNs
-    /// registration itself never completing.
-    func didCompleteApnsRegistration(succeeded: Bool) {
-        registrationWatchdog?.cancel()
-        registrationWatchdog = nil
-        if succeeded {
-            postDiagnosticNotification("APNs registration succeeded — now waiting on Messaging.messaging().token(...).")
         }
     }
 
@@ -100,45 +56,27 @@ final class PushManager: NSObject {
     /// one-shot event never fires, leaving `firebase_token` empty forever —
     /// mirrors Android's analogous `syncCurrentFcmToken`.
     func syncCurrentToken() {
-        tokenFetchWatchdog?.cancel()
-        tokenFetchWatchdog = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 15_000_000_000)
-            guard !Task.isCancelled else { return }
-            self?.postDiagnosticNotification("Messaging.messaging().token(...) never called back within 15s — APNs registration itself completed, but fetching the FCM token from Firebase is what's hanging.")
-        }
         Messaging.messaging().token { [weak self] token, error in
-            Task { @MainActor in
-                self?.tokenFetchWatchdog?.cancel()
-                self?.tokenFetchWatchdog = nil
-            }
             if let error {
                 print("PushManager: fetching FCM token failed: \(error)")
-                Task { @MainActor in self?.postDiagnosticNotification("Fetching FCM token failed: \(error.localizedDescription)") }
                 return
             }
             guard let token else {
                 print("PushManager: fetching FCM token returned no token and no error")
-                Task { @MainActor in self?.postDiagnosticNotification("Fetching FCM token returned nothing, no error given.") }
                 return
             }
             Task { @MainActor in
                 guard var player = self?.currentPlayer else {
                     print("PushManager: got FCM token but no signed-in player yet, dropping it")
-                    self?.postDiagnosticNotification("Got FCM token but no signed-in player yet.")
                     return
                 }
-                guard player.firebaseToken != token else {
-                    self?.postDiagnosticNotification("Push OK — server already has the current token (name: \(player.name)).")
-                    return
-                }
+                guard player.firebaseToken != token else { return }
                 player.firebaseToken = token
                 self?.currentPlayer = player
                 do {
                     _ = try await BattleshipAPI.shared.updatePlayer(player)
-                    self?.postDiagnosticNotification("Push OK — token sent to server successfully (name: \(player.name)).")
                 } catch {
                     print("PushManager: sending FCM token to server failed: \(error)")
-                    self?.postDiagnosticNotification("Sending FCM token to server failed: \(error.localizedDescription)")
                 }
             }
         }
@@ -172,21 +110,6 @@ final class PushManager: NSObject {
         content.body = game.description
         content.sound = .default
         let request = UNNotificationRequest(identifier: "game-\(game.gameId)", content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request)
-    }
-
-    /// TEMPORARY — push registration has been silently failing in the field
-    /// with no way to see why (TestFlight only, no cable on hand to watch the
-    /// Xcode console). Surfaces every step (failure *and* success) as a
-    /// visible notification instead, so the whole chain can be read directly
-    /// off the device. Remove once push registration is confirmed reliably
-    /// working again.
-    private func postDiagnosticNotification(_ message: String) {
-        let content = UNMutableNotificationContent()
-        content.title = "Push diagnostic"
-        content.body = message
-        content.sound = .default
-        let request = UNNotificationRequest(identifier: "push-diagnostic-\(UUID())", content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
 }
