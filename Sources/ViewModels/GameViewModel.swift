@@ -461,6 +461,12 @@ final class GameViewModel: ObservableObject {
                     onGamePersisted(updated)
                 }
                 isAwaitingTurnResult = false
+                // The server credits the winner's coin as a side effect of the
+                // processTurn PUT above — only safe to re-fetch the balance
+                // once that's actually landed, or this would just re-read the
+                // pre-win count. Without this, the header stays stale until
+                // the screen is reopened.
+                loadCoins()
             }
         }
     }

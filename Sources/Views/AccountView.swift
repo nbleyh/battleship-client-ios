@@ -179,6 +179,8 @@ struct AccountView: View {
             HStack {
                 Text("bonus_code_redeem_label")
                     .foregroundColor(.white)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 8)
                 TextField("", text: $viewModel.bonusCodeInput)
                     .textFieldStyle(.roundedBorder)
@@ -202,7 +204,7 @@ struct AccountView: View {
                         Text("bonus_code_submit_button")
                     }
                 }
-                .buttonStyle(BattleshipButtonStyle(isEnabled: !viewModel.isRedeemingBonusCode))
+                .buttonStyle(BattleshipButtonStyle(isEnabled: !viewModel.isRedeemingBonusCode, horizontalPadding: 10))
                 .disabled(viewModel.isRedeemingBonusCode)
             }
 

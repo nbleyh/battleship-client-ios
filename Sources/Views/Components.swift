@@ -2,11 +2,15 @@ import SwiftUI
 
 struct BattleshipButtonStyle: ButtonStyle {
     var isEnabled: Bool = true
+    /// Narrower for buttons sitting right next to their own label/field (e.g.
+    /// the bonus code "Abschicken"), where the standalone-button default
+    /// makes the button much wider than it needs to be.
+    var horizontalPadding: CGFloat = 20
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundColor(isEnabled ? .white : .gray)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, horizontalPadding)
             .padding(.vertical, 10)
             .background(Theme.buttonBackground)
             .opacity(configuration.isPressed ? 0.7 : 1)
